@@ -16,7 +16,6 @@ const isWriting = pathname.startsWith('/writing');
     <nav class="header-nav" aria-label="Primary navigation">
       <a href="/" class:list={['nav-link', { active: isHome }]}>Home</a>
       <a href="/writing/" class:list={['nav-link', { active: isWriting }]}>Writing</a>
-      <a href="/rss.xml" class="nav-link">RSS</a>
 
       <button
         id="theme-toggle"

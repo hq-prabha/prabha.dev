@@ -10,6 +10,7 @@ export async function GET(context: APIContext) {
     title: `${SITE.author} | ${SITE.title}`,
     description: SITE.description,
     site: context.site ?? SITE.url,
+    stylesheet: '/rss-styles.xsl',
     items: posts.map((post) => ({
       title: post.data.title,
       description: post.data.description,
