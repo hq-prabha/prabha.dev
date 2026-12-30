@@ -1,0 +1,137 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import {
+  formatShortDate,
+  getPublishedPosts,
+  getReadingTime,
+  type PostEntry,
+} from '../../utils/posts';
+
+const posts = await getPublishedPosts();
+
+const tagCounts = new Map<string, number>();
+for (const post of posts) {
+  for (const tag of post.data.tags) {
+    tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
+  }
+}
+
+const sortedTags = Array.from(tagCounts.entries()).sort(
+  (a, b) => b[1] - a[1] || a[0].localeCompare(b[0])
+);
+
+const postsByYear = new Map<number, PostEntry[]>();
+for (const post of posts) {
+  const year = post.data.pubDate.getUTCFullYear();
+  const group = postsByYear.get(year) ?? [];
+  group.push(post);
+  postsByYear.set(year, group);
+}
+
+const sortedYears = Array.from(postsByYear.entries()).sort((a, b) => b[0] - a[0]);
+---
+
+<BaseLayout
+  title="Writing"
+  description="Technical articles and field notes on AI agents, LLM engineering, retrieval systems, and cloud architecture."
+>
+  <header class="page-header">
+    <h1 class="page-title">Writing</h1>
+    <p class="page-subtitle">
+      Field notes on AI agents, LLM engineering, retrieval pipelines, and cloud architecture ({posts.length} articles).
+    </p>
+  </header>
+
+  {sortedTags.length > 0 && (
+    <div class="tag-filter-bar" role="group" aria-label="Filter writing by tag">
+      <button type="button" class="filter-btn active" data-tag="all" aria-pressed="true">
+        all ({posts.length})
+      </button>
+      {sortedTags.map(([tag, count]) => (
+        <button type="button" class="filter-btn" data-tag={tag} aria-pressed="false">
+          {tag} ({count})
+        </button>
+      ))}
+    </div>
+  )}
+
+  <div id="writing-groups">
+    {sortedYears.map(([year, yearPosts]) => (
+      <section class="year-group" data-year-group>
+        <h2 class="year-heading">{year}</h2>
+        <ul class="post-list">
+          {yearPosts.map((post) => (
+            <li data-post-item data-tags={JSON.stringify(post.data.tags)}>
+              <a href={`/writing/${post.id}/`} class="post-row">
+                <time class="post-row-date" datetime={post.data.pubDate.toISOString()}>
+                  {formatShortDate(post.data.pubDate)}
+                </time>
+                <div class="post-row-main">
+                  <span class="post-row-title">{post.data.title}</span>
+                  <div class="post-row-sub">{post.data.description}</div>
+                </div>
+                <span class="post-row-time">{getReadingTime(post.body)} min</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+
+  <script is:inline>
+    (() => {
+      const buttons = Array.from(document.querySelectorAll('.filter-btn'));
+      const items = Array.from(document.querySelectorAll('[data-post-item]'));
+      const groups = Array.from(document.querySelectorAll('[data-year-group]'));
+      if (!buttons.length || !items.length) return;
+
+      const applyFilter = (selectedTag, updateUrl = true) => {
+        buttons.forEach((btn) => {
+          const isActive = btn.dataset.tag === selectedTag;
+          btn.classList.toggle('active', isActive);
+          btn.setAttribute('aria-pressed', String(isActive));
+        });
+
+        items.forEach((item) => {
+          if (selectedTag === 'all') {
+            item.hidden = false;
+            return;
+          }
+          try {
+            const tags = JSON.parse(item.dataset.tags || '[]');
+            item.hidden = !tags.includes(selectedTag);
+          } catch {
+            item.hidden = true;
+          }
+        });
+
+        groups.forEach((group) => {
+          const visible = group.querySelectorAll('[data-post-item]:not([hidden])').length;
+          group.hidden = visible === 0;
+        });
+
+        if (updateUrl) {
+          const url = new URL(window.location.href);
+          if (selectedTag === 'all') {
+            url.searchParams.delete('tag');
+          } else {
+            url.searchParams.set('tag', selectedTag);
+          }
+          window.history.replaceState({}, '', url);
+        }
+      };
+
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          applyFilter(btn.dataset.tag || 'all', true);
+        });
+      });
+
+      const initialTag = new URLSearchParams(window.location.search).get('tag');
+      if (initialTag && buttons.some((b) => b.dataset.tag === initialTag)) {
+        applyFilter(initialTag, false);
+      }
+    })();
+  </script>
+</BaseLayout>

@@ -1,0 +1,68 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../consts';
+import {
+  formatShortDate,
+  getPublishedPosts,
+  getReadingTime,
+} from '../utils/posts';
+
+const posts = await getPublishedPosts();
+---
+
+<BaseLayout description={SITE.description}>
+  <section class="hero">
+    <img
+      src={SITE.avatar}
+      alt={SITE.author}
+      class="hero-avatar"
+      width="76"
+      height="76"
+      loading="eager"
+    />
+    <div class="hero-content">
+      <p class="hero-kicker">{SITE.role}</p>
+      <h1 class="hero-title">{SITE.author}</h1>
+      <p class="hero-bio">
+        Building production AI agents, LLM evaluation systems, and cloud-scale architectures.
+        Writing practical field notes on agent frameworks, retrieval pipelines, and what holds up
+        in production.
+      </p>
+      <div class="social-row">
+        <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+        {SITE.socials.map((s) => (
+          <a
+            href={s.href}
+            target={s.href.startsWith('http') ? '_blank' : undefined}
+            rel={s.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+          >
+            {s.label}
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section-block" aria-labelledby="recent-heading">
+    <div class="section-header">
+      <h2 id="recent-heading" class="section-label">Recent Writing</h2>
+      <a href="/writing/" class="section-more">All writing &rarr;</a>
+    </div>
+    <ul class="post-list">
+      {posts.map((post) => (
+        <li>
+          <a href={`/writing/${post.id}/`} class="post-row">
+            <time class="post-row-date" datetime={post.data.pubDate.toISOString()}>
+              {formatShortDate(post.data.pubDate)}
+            </time>
+            <div class="post-row-main">
+              <span class="post-row-title">{post.data.title}</span>
+              <div class="post-row-sub">{post.data.description}</div>
+            </div>
+            <span class="post-row-time">{getReadingTime(post.body)} min</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+</BaseLayout>

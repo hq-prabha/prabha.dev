@@ -1,0 +1,144 @@
+---
+import type { MarkdownHeading } from 'astro';
+import BaseLayout from './BaseLayout.astro';
+import TableOfContents from '../components/TableOfContents.astro';
+import { SITE } from '../consts';
+import { formatLongDate, type PostEntry } from '../utils/posts';
+
+interface Props {
+  post: PostEntry;
+  headings: MarkdownHeading[];
+  readingTime: number;
+  prevPost: PostEntry | null;
+  nextPost: PostEntry | null;
+}
+
+const { post, headings, readingTime, prevPost, nextPost } = Astro.props;
+const { title, description, pubDate, updatedDate, tags } = post.data;
+
+const hasToc = headings.some((h) => h.depth >= 2 && h.depth <= 3);
+const linkedinUrl = SITE.socials.find((s) => s.label === 'LinkedIn')?.href ?? 'https://www.linkedin.com/in/prabha-arivalagan/';
+const xUrl = SITE.socials.find((s) => s.label === 'X')?.href ?? 'https://x.com/hq_prabha';
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  type="article"
+  pubDate={pubDate}
+  updatedDate={updatedDate}
+>
+  <div class:list={['post-shell', { 'no-toc': !hasToc }]}>
+    <article class="post-article">
+      <a href="/writing/" class="back-link">&larr; All writing</a>
+
+      <header class="post-header">
+        <div class="post-meta-bar">
+          <time datetime={pubDate.toISOString()}>{formatLongDate(pubDate)}</time>
+          {updatedDate && (
+            <>
+              <span aria-hidden="true">&middot;</span>
+              <span>Updated {formatLongDate(updatedDate)}</span>
+            </>
+          )}
+          <span aria-hidden="true">&middot;</span>
+          <span>{readingTime} min read</span>
+        </div>
+
+        <h1 class="post-title">{title}</h1>
+
+        {description && <p class="post-description">{description}</p>}
+
+        {tags.length > 0 && (
+          <div class="tag-list">
+            {tags.map((tag) => (
+              <a href={`/writing/?tag=${encodeURIComponent(tag)}`} class="tag-pill">
+                {tag}
+              </a>
+            ))}
+          </div>
+        )}
+      </header>
+
+      <div class="prose">
+        <slot />
+      </div>
+
+      <footer class="post-footer">
+        <p class="post-connect">
+          Questions or thoughts on this post? Reach me at{' '}
+          <a href={`mailto:${SITE.email}`}>{SITE.email}</a>, or connect on{' '}
+          <a href={linkedinUrl} target="_blank" rel="noopener noreferrer">LinkedIn</a> and{' '}
+          <a href={xUrl} target="_blank" rel="noopener noreferrer">X</a>.
+        </p>
+
+        {(prevPost || nextPost) && (
+          <nav class="post-nav" aria-label="Post navigation">
+            {prevPost ? (
+              <a href={`/writing/${prevPost.id}/`} class="post-nav-card prev">
+                <span class="post-nav-label">&larr; Previous</span>
+                <span class="post-nav-title">{prevPost.data.title}</span>
+              </a>
+            ) : (
+              <div />
+            )}
+
+            {nextPost ? (
+              <a href={`/writing/${nextPost.id}/`} class="post-nav-card next">
+                <span class="post-nav-label">Next &rarr;</span>
+                <span class="post-nav-title">{nextPost.data.title}</span>
+              </a>
+            ) : (
+              <div />
+            )}
+          </nav>
+        )}
+      </footer>
+    </article>
+
+    {hasToc && <TableOfContents headings={headings} />}
+  </div>
+
+  <script is:inline>
+    (() => {
+      const nodes = Array.from(document.querySelectorAll('.mermaid'));
+      if (!nodes.length) return;
+
+      nodes.forEach((node) => {
+        if (!node.dataset.mermaidSource) {
+          node.dataset.mermaidSource = node.textContent || '';
+        }
+      });
+
+      const getTheme = () =>
+        document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'neutral';
+
+      import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs')
+        .then(async ({ default: mermaid }) => {
+          const renderDiagrams = async () => {
+            mermaid.initialize({
+              startOnLoad: false,
+              securityLevel: 'loose',
+              theme: getTheme(),
+              fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+            });
+
+            nodes.forEach((node) => {
+              node.removeAttribute('data-processed');
+              node.textContent = node.dataset.mermaidSource || '';
+            });
+
+            await mermaid.run({ nodes });
+          };
+
+          await renderDiagrams();
+          window.addEventListener('themechange', () => {
+            renderDiagrams();
+          });
+        })
+        .catch((err) => {
+          console.error('Failed to load Mermaid:', err);
+        });
+    })();
+  </script>
+</BaseLayout>

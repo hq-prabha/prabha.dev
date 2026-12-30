@@ -1,0 +1,22 @@
+---
+import { SITE } from '../consts';
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>&copy; {year} {SITE.author}</span>
+    <div class="footer-links">
+      <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+      {SITE.socials.map((s) => (
+        <a
+          href={s.href}
+          target={s.href.startsWith('http') ? '_blank' : undefined}
+          rel={s.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+        >
+          {s.label}
+        </a>
+      ))}
+    </div>
+  </div>
+</footer>
