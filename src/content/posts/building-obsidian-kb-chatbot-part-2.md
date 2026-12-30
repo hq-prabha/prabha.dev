@@ -250,6 +250,6 @@ Building this enhanced chatbot has been a journey of continuous learning and ite
 
 We hope that sharing our experience will inspire and help others in the community who are working on similar projects. Whether you're looking to build your own chatbot or simply interested in the possibilities of AI-assisted knowledge management, we hope this post has provided valuable insights.
 
-You can find the final code in this [GitHub repo](https://github.com/prabha-git/obsidian_kb).
+You can find the final code in this [GitHub repo](https://github.com/hq-prabha/obsidian_kb).
 
 If you have any feedback or simply want to connect, please hit me up on [LinkedIn](https://www.linkedin.com/in/prabha-arivalagan/) or [@hq_prabha](https://x.com/hq_prabha).

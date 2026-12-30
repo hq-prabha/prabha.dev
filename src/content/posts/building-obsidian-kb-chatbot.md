@@ -19,7 +19,7 @@ Imagine having a personal assistant that could answer questions like:
 2. "Which projects was I working on back in February 2024?"
 3. "Could you give me a quick summary of my activities from last week?"
 
-Excited by the possibilities, I embarked on a journey to build a chatbot that could do just that. In this blog post, I'll share my experience of building this chat app from scratch, including the challenges I faced, the decisions I had to make, and the lessons I learned along the way. You can find the final code in this [GitHub repo](https://github.com/prabha-git/obsidian_kb).
+Excited by the possibilities, I embarked on a journey to build a chatbot that could do just that. In this blog post, I'll share my experience of building this chat app from scratch, including the challenges I faced, the decisions I had to make, and the lessons I learned along the way. You can find the final code in this [GitHub repo](https://github.com/hq-prabha/obsidian_kb).
 
 ## Iteration 1: Laying the Groundwork
 
@@ -119,6 +119,6 @@ Building this chatbot has been an incredible learning experience, showcasing the
 
 I hope my journey inspires other Obsidian enthusiasts to explore the possibilities of creating their own personal knowledgebase chatbots. By leveraging our daily notes and harnessing the power of AI, we can unlock new ways to interact with and learn from the information we capture.
 
-You can find the final code in this [GitHub repo](https://github.com/prabha-git/obsidian_kb).
+You can find the final code in this [GitHub repo](https://github.com/hq-prabha/obsidian_kb).
 
 If you have any feedback or simply want to connect, please hit me up on [LinkedIn](https://www.linkedin.com/in/prabha-arivalagan/) or [@hq_prabha](https://x.com/hq_prabha).

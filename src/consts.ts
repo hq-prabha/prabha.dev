@@ -8,7 +8,7 @@ export const SITE = {
   avatar: 'https://avatars.githubusercontent.com/u/3776681',
   email: 'hq.prabha@gmail.com',
   socials: [
-    { label: 'GitHub', href: 'https://github.com/prabha-git' },
+    { label: 'GitHub', href: 'https://github.com/hq-prabha' },
     { label: 'LinkedIn', href: 'https://www.linkedin.com/in/prabha-arivalagan/' },
     { label: 'X', href: 'https://x.com/hq_prabha' },
     { label: 'Medium', href: 'https://medium.com/@prabhakaran_arivalagan' },

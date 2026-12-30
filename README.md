@@ -51,16 +51,6 @@ draft: false
 - **KaTeX math:** Inline math with `$...$` and display math with `$$...$$`.
 - **Expressive Code:** Fenced code blocks with syntax highlighting (`github-light` and `github-dark-dimmed` themes matching light/dark mode), copy buttons, titles, and line highlights.
 
-## One-Time GitHub Pages Cutover Checklist
+## Deployment
 
-Follow these steps once to switch `prabha.dev` from the legacy MkDocs repo to this standalone Astro repo:
-
-- [ ] Create a new **public** GitHub repository named `prabha-git/prabha.dev` (leave it empty without README or `.gitignore`).
-- [ ] Review changes locally, commit all files (including `package-lock.json`), add the remote, and push `main`:
-  ```bash
-  git remote add origin git@github.com:prabha-git/prabha.dev.git
-  git push -u origin main
-  ```
-- [ ] In `prabha-git/prabha.dev` on GitHub, open **Settings > Pages**, set **Build and deployment > Source** to **GitHub Actions**, and verify the **Deploy to GitHub Pages** workflow finishes cleanly.
-- [ ] In the legacy `prabha-git/prabha-git.github.io` repository, open **Settings > Pages** and remove the custom domain `prabha.dev`.
-- [ ] Back in `prabha-git/prabha.dev` **Settings > Pages**, set **Custom domain** to `prabha.dev`, wait for DNS verification and certificate provisioning, and enable **Enforce HTTPS** (`public/CNAME` preserves the domain on future deploys).
+Pushing to `main` on `hq-prabha/prabha.dev` triggers `.github/workflows/deploy.yml`, which builds the Astro site and deploys it to GitHub Pages at `https://prabha.dev` (`public/CNAME` preserves the custom domain).
