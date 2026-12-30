@@ -1,0 +1,44 @@
+---
+import type { PostEntry } from '../utils/posts';
+
+interface Props {
+  seriesName: string;
+  seriesPosts: PostEntry[];
+  currentId: string;
+}
+
+const { seriesName, seriesPosts, currentId } = Astro.props;
+const currentIndex = seriesPosts.findIndex((p) => p.id === currentId);
+---
+
+{seriesPosts.length > 1 && (
+  <aside class="series-box" aria-label={`Series: ${seriesName}`}>
+    <div class="series-box-header">
+      <span class="series-box-kicker">Series</span>
+      <span class="series-box-count">
+        Part {currentIndex + 1} of {seriesPosts.length}
+      </span>
+    </div>
+    <p class="series-box-title">{seriesName}</p>
+    <ol class="series-box-list">
+      {seriesPosts.map((item, idx) => {
+        const isCurrent = item.id === currentId;
+        return (
+          <li class:list={['series-box-item', { current: isCurrent }]}>
+            <span class="series-box-num">{idx + 1}.</span>
+            {isCurrent ? (
+              <span class="series-box-current" aria-current="page">
+                {item.data.title}
+                <span class="series-current-pill">reading</span>
+              </span>
+            ) : (
+              <a href={`/writing/${item.id}/`} class="series-box-link">
+                {item.data.title}
+              </a>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  </aside>
+)}

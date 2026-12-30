@@ -23,7 +23,7 @@ Useful commands:
 ## Publishing Workflow from Obsidian
 
 1. Draft and finish the post in Obsidian.
-2. Copy the finished Markdown file to `src/content/posts/<slug>.md` (use a lowercase kebab-case filename; this becomes `/writing/<slug>`).
+2. Copy the finished Markdown file to `src/content/posts/<slug>.md` (or `.mdx` when embedding interactive HTML/JS components; use a lowercase kebab-case filename, which becomes `/writing/<slug>`).
 3. Copy any post images into `public/images/posts/` with URL-safe filenames (no spaces) and reference them as `![Alt text](/images/posts/<filename>)`.
 4. Add frontmatter matching `src/content.config.ts` and remove any duplicate top-level `# H1` title (the post layout renders `title` as `<h1>`):
 
@@ -36,6 +36,8 @@ updatedDate: 2026-01-20 # optional
 tags:
   - ai
   - engineering
+series: "Series Name" # optional, groups multi-part posts
+seriesOrder: 1 # optional, 1-based order inside series
 featured: false
 draft: false
 ---
@@ -43,13 +45,16 @@ draft: false
 
 5. Preview locally with `npm run dev`, verify the build with `npm run build`, then commit and push to `main` to deploy automatically.
 
-### Supported Markdown Features
+### Supported Authoring & Reading Features
 
+- **MDX (`.mdx`):** Use `.mdx` in `src/content/posts/` to import Astro/HTML/JS interactive widgets directly inside a post (plain `.md` posts ship zero extra JS).
 - **Callouts (Obsidian & MkDocs):** Both Obsidian blockquotes (`> [!note] Optional Title`, plus collapsible `> [!tip]-` or `> [!tip]+`) and MkDocs admonitions (`!!! note "Optional Title"`, plus collapsible `??? tip` or `???+ tip`). Supported types include `note`, `abstract`, `info`, `tip`, `success`, `question`, `warning`, `danger`, `example`, and `quote`.
+- **Collapsible Appendices:** Standard `<details><summary>Appendix A: Prompt & Config</summary>...</details>` blocks render as styled expandable cards for raw prompts, traces, or benchmarks.
 - **Highlights:** Wrap text with double equals, such as `==highlighted phrase==`.
-- **Mermaid diagrams:** Standard fenced `` ```mermaid `` code blocks.
+- **Mermaid diagrams & Image Lightbox:** Standard fenced `` ```mermaid `` code blocks and post images support click-to-zoom lightbox viewing.
 - **KaTeX math:** Inline math with `$...$` and display math with `$$...$$`.
 - **Expressive Code:** Fenced code blocks with syntax highlighting (`github-light` and `github-dark-dimmed` themes matching light/dark mode), copy buttons, titles, and line highlights.
+- **Navigation & AI Discovery:** Built-in `Cmd+K` / `Ctrl+K` (or `/`) instant search across posts, headings, and tags; clickable `#` heading anchors; reading progress bar; tag-based Related Writing; multi-part Series box; RSS feed (`/rss.xml`); and LLM-readable archives (`/llms.txt`, `/llms-full.txt`).
 
 ## Deployment
 

@@ -1,0 +1,309 @@
+---
+---
+
+<div
+  id="search-modal"
+  class="search-backdrop"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Search site"
+  hidden
+>
+  <div class="search-dialog">
+    <div class="search-input-row">
+      <svg
+        class="search-input-icon"
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="11" cy="11" r="8"></circle>
+        <path d="m21 21-4.3-4.3"></path>
+      </svg>
+      <input
+        id="search-input"
+        class="search-input"
+        type="search"
+        placeholder="Search posts, headings, or tags..."
+        autocomplete="off"
+        spellcheck="false"
+        aria-label="Search posts, headings, or tags"
+      />
+      <kbd class="search-esc">ESC</kbd>
+    </div>
+
+    <div id="search-results" class="search-results" role="listbox" aria-label="Search results"></div>
+
+    <div class="search-footer">
+      <span><kbd>&uarr;</kbd><kbd>&darr;</kbd> navigate</span>
+      <span><kbd>&crarr;</kbd> open</span>
+      <span><kbd>esc</kbd> close</span>
+    </div>
+  </div>
+</div>
+
+<script is:inline>
+  (() => {
+    const modal = document.getElementById('search-modal');
+    const input = document.getElementById('search-input');
+    const resultsEl = document.getElementById('search-results');
+    if (!modal || !input || !resultsEl) return;
+
+    let indexCache = null;
+    let loading = false;
+    let activeIdx = 0;
+    let currentItems = [];
+    let previousFocus = null;
+
+    const QUICK_LINKS = [
+      { type: 'page', title: 'All Writing', sub: 'Browse archive and filter by tag', url: '/writing/' },
+      { type: 'page', title: 'RSS Feed', sub: 'Subscribe in a feed reader', url: '/rss.xml' },
+      { type: 'page', title: 'llms.txt', sub: 'LLM-readable index of all writing', url: '/llms.txt' },
+    ];
+
+    const escapeHtml = (str) =>
+      String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+
+    const loadIndex = async () => {
+      if (indexCache || loading) return;
+      loading = true;
+      try {
+        const res = await fetch('/search-index.json');
+        if (res.ok) {
+          indexCache = await res.json();
+        } else {
+          indexCache = [];
+        }
+      } catch {
+        indexCache = [];
+      } finally {
+        loading = false;
+      }
+    };
+
+    const scoreMatch = (text, terms) => {
+      const hay = text.toLowerCase();
+      let score = 0;
+      for (const term of terms) {
+        if (!hay.includes(term)) return 0;
+        if (hay.startsWith(term)) score += 3;
+        else score += 1;
+      }
+      return score;
+    };
+
+    const buildResults = (rawQuery) => {
+      const query = rawQuery.trim().toLowerCase();
+      const posts = indexCache || [];
+
+      if (!query) {
+        const recent = posts.map((post) => ({
+          type: 'post',
+          title: post.title,
+          sub: post.description,
+          meta: `${post.date} · ${post.readingTime} min`,
+          url: post.url,
+        }));
+        return [...recent, ...QUICK_LINKS];
+      }
+
+      const terms = query.split(/\s+/).filter(Boolean);
+      const matches = [];
+
+      for (const post of posts) {
+        const titleScore = scoreMatch(post.title, terms) * 5;
+        const tagScore = scoreMatch((post.tags || []).join(' '), terms) * 4;
+        const descScore = scoreMatch(post.description || '', terms) * 2;
+        const combinedScore = scoreMatch(
+          `${post.title} ${post.description} ${(post.tags || []).join(' ')}`,
+          terms
+        );
+        const totalPostScore = titleScore + tagScore + descScore + combinedScore;
+
+        if (totalPostScore > 0) {
+          matches.push({
+            score: totalPostScore + 10,
+            type: 'post',
+            title: post.title,
+            sub: post.description,
+            meta: `${post.date} · ${(post.tags || []).slice(0, 3).join(', ')}`,
+            url: post.url,
+          });
+        }
+
+        for (const h of post.headings || []) {
+          const hScore = scoreMatch(`${h.text} ${post.title}`, terms);
+          if (hScore > 0 && scoreMatch(h.text, terms) > 0) {
+            matches.push({
+              score: hScore + 2,
+              type: 'section',
+              title: h.text,
+              sub: `in ${post.title}`,
+              meta: 'section',
+              url: `${post.url}#${h.slug}`,
+            });
+          }
+        }
+      }
+
+      for (const link of QUICK_LINKS) {
+        const linkScore = scoreMatch(`${link.title} ${link.sub}`, terms);
+        if (linkScore > 0) {
+          matches.push({ score: linkScore, ...link });
+        }
+      }
+
+      return matches.sort((a, b) => b.score - a.score).slice(0, 14);
+    };
+
+    const setActive = (nextIdx) => {
+      if (!currentItems.length) return;
+      activeIdx = (nextIdx + currentItems.length) % currentItems.length;
+      const rows = resultsEl.querySelectorAll('.search-item');
+      rows.forEach((row, idx) => {
+        const isCurrent = idx === activeIdx;
+        row.classList.toggle('active', isCurrent);
+        row.setAttribute('aria-selected', String(isCurrent));
+        if (isCurrent) {
+          row.scrollIntoView({ block: 'nearest' });
+        }
+      });
+    };
+
+    const renderResults = (query) => {
+      currentItems = buildResults(query);
+      activeIdx = 0;
+
+      if (!currentItems.length) {
+        resultsEl.innerHTML = `<div class="search-empty">No matches for "${escapeHtml(query.trim())}"</div>`;
+        return;
+      }
+
+      resultsEl.innerHTML = currentItems
+        .map((item, idx) => {
+          const badge = item.type === 'section' ? '#' : item.type === 'page' ? '→' : '¶';
+          return `
+            <a
+              href="${escapeHtml(item.url)}"
+              class="search-item${idx === 0 ? ' active' : ''}"
+              role="option"
+              aria-selected="${idx === 0 ? 'true' : 'false'}"
+              data-idx="${idx}"
+            >
+              <span class="search-item-badge" aria-hidden="true">${badge}</span>
+              <span class="search-item-body">
+                <span class="search-item-title">${escapeHtml(item.title)}</span>
+                ${item.sub ? `<span class="search-item-sub">${escapeHtml(item.sub)}</span>` : ''}
+              </span>
+              ${item.meta ? `<span class="search-item-meta">${escapeHtml(item.meta)}</span>` : ''}
+            </a>
+          `;
+        })
+        .join('');
+    };
+
+    const openModal = async () => {
+      previousFocus = document.activeElement;
+      modal.hidden = false;
+      document.body.classList.add('modal-open');
+      input.value = '';
+      if (!indexCache) {
+        resultsEl.innerHTML = '<div class="search-empty">Loading index...</div>';
+        await loadIndex();
+      }
+      renderResults('');
+      requestAnimationFrame(() => input.focus());
+    };
+
+    const closeModal = () => {
+      if (modal.hidden) return;
+      modal.hidden = true;
+      document.body.classList.remove('modal-open');
+      if (previousFocus && typeof previousFocus.focus === 'function') {
+        previousFocus.focus();
+      }
+    };
+
+    // Header trigger buttons
+    document.addEventListener('click', (e) => {
+      const trigger = e.target.closest('[data-search-open]');
+      if (trigger) {
+        e.preventDefault();
+        openModal();
+        return;
+      }
+      if (e.target === modal) {
+        closeModal();
+      }
+    });
+
+    resultsEl.addEventListener('mousemove', (e) => {
+      const item = e.target.closest('.search-item');
+      if (!item) return;
+      const idx = Number(item.dataset.idx);
+      if (!Number.isNaN(idx) && idx !== activeIdx) {
+        setActive(idx);
+      }
+    });
+
+    resultsEl.addEventListener('click', (e) => {
+      const item = e.target.closest('.search-item');
+      if (item) {
+        closeModal();
+      }
+    });
+
+    input.addEventListener('input', () => {
+      renderResults(input.value);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      const isK = (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k';
+      if (isK) {
+        e.preventDefault();
+        if (modal.hidden) openModal();
+        else closeModal();
+        return;
+      }
+
+      if (modal.hidden) {
+        const tag = (e.target && e.target.tagName) || '';
+        const isEditable =
+          tag === 'INPUT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable);
+        if (e.key === '/' && !isEditable && !e.metaKey && !e.ctrlKey && !e.altKey) {
+          e.preventDefault();
+          openModal();
+        }
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeModal();
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setActive(activeIdx + 1);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setActive(activeIdx - 1);
+      } else if (e.key === 'Enter') {
+        const target = currentItems[activeIdx];
+        if (target) {
+          e.preventDefault();
+          closeModal();
+          window.location.href = target.url;
+        }
+      }
+    });
+  })();
+</script>

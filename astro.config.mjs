@@ -1,4 +1,5 @@
 import { defineConfig } from 'astro/config';
+import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 import expressiveCode from 'astro-expressive-code';
 import remarkMath from 'remark-math';
@@ -27,6 +28,7 @@ export default defineConfig({
         },
       },
     }),
+    mdx(),
     sitemap(),
   ],
   markdown: {

@@ -1,7 +1,13 @@
 ---
 import { render } from 'astro:content';
 import PostLayout from '../../layouts/PostLayout.astro';
-import { getPublishedPosts, getReadingTime, type PostEntry } from '../../utils/posts';
+import {
+  getPublishedPosts,
+  getReadingTime,
+  getRelatedPosts,
+  getSeriesPosts,
+  type PostEntry,
+} from '../../utils/posts';
 
 export async function getStaticPaths() {
   const posts = await getPublishedPosts();
@@ -11,6 +17,8 @@ export async function getStaticPaths() {
       post,
       prevPost: posts[index + 1] ?? null,
       nextPost: posts[index - 1] ?? null,
+      seriesPosts: getSeriesPosts(post, posts),
+      relatedPosts: getRelatedPosts(post, posts, 3),
     },
   }));
 }
@@ -19,9 +27,11 @@ interface Props {
   post: PostEntry;
   prevPost: PostEntry | null;
   nextPost: PostEntry | null;
+  seriesPosts: PostEntry[];
+  relatedPosts: PostEntry[];
 }
 
-const { post, prevPost, nextPost } = Astro.props;
+const { post, prevPost, nextPost, seriesPosts, relatedPosts } = Astro.props;
 const { Content, headings } = await render(post);
 const readingTime = getReadingTime(post.body);
 ---
@@ -32,6 +42,8 @@ const readingTime = getReadingTime(post.body);
   readingTime={readingTime}
   prevPost={prevPost}
   nextPost={nextPost}
+  seriesPosts={seriesPosts}
+  relatedPosts={relatedPosts}
 >
   <Content />
 </PostLayout>

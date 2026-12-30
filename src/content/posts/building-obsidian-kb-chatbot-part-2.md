@@ -7,6 +7,8 @@ tags:
   - rag
   - langchain
   - obsidian
+series: "Obsidian Knowledge Base Chatbot"
+seriesOrder: 2
 featured: false
 draft: false
 ---
