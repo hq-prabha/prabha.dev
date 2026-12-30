@@ -1,7 +1,7 @@
 export const SITE = {
   title: 'prabha.dev',
   author: 'Prabha Arivalagan',
-  role: 'Senior AI Architect & Engineer',
+  role: 'Senior AI Architect',
   description:
     'Field notes on production AI agents, LLM evaluation, RAG systems, and cloud architecture.',
   url: 'https://prabha.dev',
